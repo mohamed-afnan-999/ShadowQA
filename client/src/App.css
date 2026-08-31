@@ -1,10 +1,10 @@
 /* General styles for the app */
 .App {
-display: flex;
-flex-direction: column;
-height: 100vh;
-background-color: #282c34; /* Dark grey background */
-color: white;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: #1e1e24; /* Deep charcoal background */
+  color: #e0e0e0;
 }
 
 /* Styles for the chat window */
@@ -20,56 +20,74 @@ color: white;
 /* Styles for individual messages */
 .message {
   max-width: 60%;
-  padding: 10px;
+  padding: 10px 15px;
   border-radius: 10px;
   margin-bottom: 10px;
+  line-height: 1.5;
 }
 
 /* Styles for user messages */
 .message.user {
-align-self: flex-end;
-background-color: #007bff; /* Blue for user messages */
-color: white;
+  align-self: flex-end;
+  background-color: #3a4a5a; /* Muted dark slate-blue */
+  color: #ffffff;
 }
 
 /* Styles for LLM messages */
 .message.llm {
-align-self: flex-start;
-background-color: #444; /* Darker grey for LLM messages */
-color: white;
+  align-self: flex-start;
+  background-color: #2b2d35; /* Elevated dark grey */
+  color: #e0e0e0;
+  border: 1px solid #3f414d;
 }
 
 /* Styles for the chat input area */
 .chat-input {
   display: flex;
   padding: 20px;
-  border-top: 1px solid #444;
+  border-top: 1px solid #3f414d;
   margin-left: 2rem;
+  background-color: #1e1e24;
 }
 
 /* Styles for the text input field */
 .chat-input input {
   flex-grow: 1;
-  padding: 10px;
+  padding: 12px;
   border-radius: 5px;
-  border: 1px solid #555;
-  background-color: #333;
-  color: white;
+  border: 1px solid #3f414d;
+  background-color: #2b2d35;
+  color: #e0e0e0;
 }
 
-/* Styles for the send button */
-.chat-input button {
+.chat-input input:focus {
+  outline: none;
+  border-color: #5b6a7a;
+}
+
+/* General button styling */
+button {
   padding: 10px 20px;
-  margin-left: 10px;
   border-radius: 5px;
   border: none;
-  background-color: #007bff;
-  color: white;
+  background-color: #3a4a5a;
+  color: #ffffff;
   cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
-.chat-input button:hover {
-  background-color: #0056b3;
+button:hover {
+  background-color: #4a5a6a;
+}
+
+button:disabled {
+  background-color: #2b2d35;
+  color: #777;
+  cursor: not-allowed;
+}
+
+.chat-input button {
+  margin-left: 10px;
 }
 
 /* Status Indicator */
@@ -81,10 +99,10 @@ color: white;
   align-items: center;
   gap: 8px;
   font-size: 0.9rem;
-  background: #333;
+  background: #2b2d35;
   padding: 8px 12px;
   border-radius: 20px;
-  border: 1px solid #555;
+  border: 1px solid #3f414d;
   text-transform: capitalize;
 }
 
@@ -92,16 +110,16 @@ color: white;
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background-color: #dc3545; /* Red for offline */
+  background-color: #dc3545;
 }
 
 .status-dot.online {
-  background-color: #28a745; /* Green for online */
+  background-color: #28a745;
   box-shadow: 0 0 8px #28a745;
 }
 
 .status-dot.connecting {
-  background-color: #ffc107; /* Yellow for connecting */
+  background-color: #ffc107;
   animation: pulse 1s infinite alternate;
 }
 
@@ -112,42 +130,40 @@ color: white;
 
 /* Sidebar Wrapper */
 .admin-sidebar-wrapper {
-position: fixed;
-top: 0;
-left: -350px; /* Hides the panel off-screen */
-width: 380px;
-height: 100vh;
-border-radius: 10px;
-background: #ffc107;
-color: black;
-font: bold 14px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif;
-border-right: 2px solid #ddd;
-box-shadow: 4px 0 10px rgba(0,0,0,0.1);
-transition: left 0.3s ease-in-out;
-z-index: 100; /* Ensures it slides OVER the chat window */
-
-/* Flex properties added for strict height constraint */
-box-sizing: border-box;
-display: flex;
-flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: -350px;
+  width: 380px;
+  height: 100vh;
+  border-radius: 0 10px 10px 0;
+  background: #2b2d35; /* Matches LLM messages and input box */
+  color: #e0e0e0;
+  font: 14px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  border-right: 1px solid #3f414d;
+  box-shadow: 4px 0 15px rgba(0,0,0,0.4);
+  transition: left 0.3s ease-in-out;
+  z-index: 100;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
 }
 
 /* The hover tab that sticks out */
 .admin-sidebar-wrapper::after {
   content: "⚙️";
   position: absolute;
-  background: #f8f9fa;
-  padding: 1rem;
-  border: 2px solid #ddd;
+  top: 20px;
+  right: -50px;
+  background: #2b2d35;
+  padding: 12px;
+  border: 1px solid #3f414d;
   border-left: none;
   border-radius: 0 8px 8px 0;
   cursor: pointer;
-  font-weight: bold;
-  box-shadow: 4px 0 5px rgba(0,0,0,0.1);
+  box-shadow: 4px 0 5px rgba(0,0,0,0.2);
   box-sizing: border-box;
 }
 
-/* Slide in when hovered */
 .admin-sidebar-wrapper:hover {
   left: 0;
 }
@@ -156,38 +172,47 @@ flex-direction: column;
 .admin-panel {
   padding: 20px;
   height: 100%;
-
-  /* Enables internal scrolling */
   flex-grow: 1;
   overflow-y: auto;
   box-sizing: border-box;
 }
 
-/* Custom Scrollbar specifically for the Admin Panel */
-.admin-panel::-webkit-scrollbar {
-  width: 8px;
-}
-.admin-panel::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-}
-.admin-panel::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 4px;
-}
-.admin-panel::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.5);
+.admin-panel h3 {
+  margin-top: 0;
+  color: #ffffff;
+  border-bottom: 1px solid #3f414d;
+  padding-bottom: 10px;
 }
 
+/* Custom Scrollbar */
+.admin-panel::-webkit-scrollbar, .chat-window::-webkit-scrollbar {
+  width: 8px;
+}
+.admin-panel::-webkit-scrollbar-track, .chat-window::-webkit-scrollbar-track {
+  background: #1e1e24;
+}
+.admin-panel::-webkit-scrollbar-thumb, .chat-window::-webkit-scrollbar-thumb {
+  background: #3f414d;
+  border-radius: 4px;
+}
+.admin-panel::-webkit-scrollbar-thumb:hover, .chat-window::-webkit-scrollbar-thumb:hover {
+  background: #5b6a7a;
+}
+
+/* Admin Panel Forms & Inputs */
 .add-criteria-form {
   display: flex;
   gap: 10px;
   margin-bottom: 20px;
 }
 
-.add-criteria-form input {
+.add-criteria-form input, .edit-mode input {
   flex-grow: 1;
   padding: 8px;
+  background-color: #1e1e24;
+  border: 1px solid #3f414d;
+  color: #e0e0e0;
+  border-radius: 4px;
 }
 
 .criteria-list {
@@ -196,11 +221,11 @@ flex-direction: column;
 }
 
 .criteria-item {
-  background: white;
-  padding: 10px;
+  background: #1e1e24; /* Matches background */
+  padding: 12px;
   margin-bottom: 8px;
-  border-radius: 4px;
-  border: 1px solid #eee;
+  border-radius: 6px;
+  border: 1px solid #3f414d;
 }
 
 .view-mode, .edit-mode {
@@ -210,10 +235,19 @@ flex-direction: column;
   gap: 10px;
 }
 
-.view-mode span, .edit-mode input {
+.view-mode span {
   flex-grow: 1;
+  line-height: 1.4;
 }
 
 .actions button {
   margin-left: 5px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  background-color: #2b2d35;
+  border: 1px solid #3f414d;
+}
+
+.actions button:hover {
+  background-color: #3f414d;
 }
