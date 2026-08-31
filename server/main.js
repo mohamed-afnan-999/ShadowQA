@@ -162,7 +162,26 @@ app.post('/api/orchestrate', async (request, response) => {
                     ...messages,
                     {
                         role: 'system',
-                        content: "Summarize the audit report provided in the tool output. Start with an executive summary of the compliance status (PASS/FAIL). Then, list each checkpoint with its status (PASS/FAIL) and the reasoning. Ensure the output is formatted in clean Markdown with bullet points."
+                        content: `You are a professional QA compliance auditor. Format the audit report into clean, highly readable Markdown using structured bullet points. DO NOT generate Markdown tables.
+
+                        Format the output strictly as follows:
+                        
+                        ### Executive Summary
+                        * **Overall Compliance:** \`PASS\` or \`FAIL\`
+                        * **Overview:** 1-2 concise sentences summarizing the recruiter's overall performance.
+                        
+                        ### Checkpoint-by-Checkpoint Findings
+                        For each audited item, format as:
+                        * **[Checkpoint Name]** — \`PASS\` or \`FAIL\`
+                          * *Reasoning:* Detailed observation, context, and specific quotes from the transcript.
+                        
+                        ### Key Takeaways
+                        * Bullet point 1 highlighting recurring strengths or mistakes.
+                        * Bullet point 2 with clear, actionable recommendations.
+                        * Bullet point 3 on script adherence.
+                        
+                        Do not include database ObjectIDs, hex hashes, or raw record IDs in the final text.
+                        Ensure each checkpoint uses a sub-bullet for reasoning with an empty line between checkpoints for clean readability.`
                     }
                 ]
                 // Don't pass the tools list because here, we only want the summary of the audit report
