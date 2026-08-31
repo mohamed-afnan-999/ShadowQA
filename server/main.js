@@ -9,6 +9,7 @@ import { runFullAudioAuditTool } from "./Tools/run_full_audio_audit.js";
 import { fetchHistoricalAuditTool } from "./Tools/fetch_historical_audit.js";
 import { pipelineProgress } from './services/progressEmitter.js';
 import { addQAChecklist, connectToDatabase, deleteQAChecklist, fetchQAChecklist, updateQAChecklist } from "./services/dbService.js";
+import { createChatCompletionWithFallback } from "./services/fallbackModelSelector.js"
 
 const app = express();
 let transport;
@@ -102,8 +103,7 @@ app.post('/api/orchestrate', async (request, response) => {
             }
         ];
 
-        const llmResponse = await groq.chat.completions.create({
-            model: "llama-3.3-70b-versatile",
+        const llmResponse = await createChatCompletionWithFallback({
             messages: messages,
             tools: mcpTools,
             tool_choice: "auto"
@@ -156,8 +156,7 @@ app.post('/api/orchestrate', async (request, response) => {
             });
 
             // 2n LLM call with updated history
-            const finalResponse = await groq.chat.completions.create({
-                model: "llama-3.3-70b-versatile",
+            const finalResponse = await createChatCompletionWithFallback({
                 temperature: 0.1,
                 messages: [
                     ...messages,

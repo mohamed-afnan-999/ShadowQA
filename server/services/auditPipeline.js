@@ -4,6 +4,7 @@ import { optimizeAudioForWhisper, transcribeAudio } from './audioService.js';
 import { fetchAndDownloadAudioChunks } from "./audioFetcher.js";
 import { stitchAudioChunks } from "./audioStitcher.js";
 import { connectToDatabase, fetchQAChecklist } from "./dbService.js";
+import { createChatCompletionWithFallback } from "./fallbackModelSelector.js"
 
 // Initialize Groq client
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
@@ -62,8 +63,7 @@ export async function runFullAudioAudit(apiURL, onProgress = () => {}) {
         // ==========================================
         onProgress("Isolating core interview segment...");
 
-        const isolationResponse = await groq.chat.completions.create({
-            "model": "llama-3.3-70b-versatile",
+        const isolationResponse = await createChatCompletionWithFallback({
             "temperature": 0.1, // to minimise hallucinations
             "messages": [
                 {
@@ -112,14 +112,11 @@ export async function runFullAudioAudit(apiURL, onProgress = () => {}) {
             .map((item, index) => `${index + 1}. ${item.criteria}`)
             .join('\n');
 
-        const auditResponse = await groq.chat.completions.create({
-            model: "llama-3.3-70b-versatile",
+        const auditResponse = await createChatCompletionWithFallback({
             temperature: 0.1, // low temp for analytical evaluation
             messages: [
                 {
                     role: "system",
-                    // TODO: Make the QA Checklist configurable from the frontend and fetch the actual checklist from the DB
-                    // TODO: Make the response contain the final summary of the entire past data for a specific recruiter
                     content: `You are an automated Quality Assurance (QA) Officer auditing a recruiter's interview transcript. 
 Your task is to systematically evaluate if the recruiter adhered to mandatory compliance guidelines.
 
