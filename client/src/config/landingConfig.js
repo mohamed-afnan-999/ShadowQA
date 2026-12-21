@@ -1,7 +1,7 @@
 export const WAITLIST_ONLY = process.env.REACT_APP_WAITLIST_ONLY === 'true';
 export const API_BASE = (process.env.REACT_APP_API_BASE || 'http://localhost:3001').replace(/\/+$/, '');
 export const SHOW_STUDIO_NAV_LINK = false; // Set false before public launch to hide "Open Studio" from the public nav
-export const FOUNDER_EMAIL = 'founder@shadowqa.example'; // TODO: replace with real founder email
+export const FOUNDER_EMAIL = process.env.FOUNDER_EMAIL; // TODO: replace with real founder email
 
 // TODO: cite source before enabling any numeric statistic in The Problem section
 export const PROBLEM_STATS = null;
