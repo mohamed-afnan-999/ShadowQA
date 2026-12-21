@@ -8,6 +8,7 @@ node_modules
 
 # Environment Variables
 server/.env
+client/.env
 
 # /build is the JSX compiled down to browser-compatible HTML/CSS/JS
 /client/build
