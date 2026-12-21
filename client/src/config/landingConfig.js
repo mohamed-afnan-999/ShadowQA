@@ -9,14 +9,14 @@ export const PROBLEM_STATS = null;
 export const PRICING_CONFIG = {
   currency: 'USD',
   overageMultiplier: null, // TODO: set overage multiplier (e.g. 1.25)
-  overageRatePerMinute: null, // TODO: set overage per-minute rate
+  overageRatePerMinute: 0.005, // TODO: set overage per-minute rate
   tiers: [
     {
       id: 'starter',
       name: 'Starter',
       minutesPerMonth: 2000,
       bonusMinutes: 0,
-      monthlyPrice: null, // TODO: set price
+      monthlyPrice: 99, // TODO: set price
       description: 'For small recruitment desks getting started with full-call QA.',
       popular: false,
       ctaLabel: 'Start free audit',
@@ -26,7 +26,7 @@ export const PRICING_CONFIG = {
       name: 'Growth',
       minutesPerMonth: 15000,
       bonusMinutes: 250,
-      monthlyPrice: null, // TODO: set price
+      monthlyPrice: 599, // TODO: set price
       description: 'For growing staffing and BPO teams auditing daily call volume.',
       popular: true,
       ctaLabel: 'Start free audit',
@@ -36,7 +36,7 @@ export const PRICING_CONFIG = {
       name: 'Scale',
       minutesPerMonth: 100000,
       bonusMinutes: 0,
-      monthlyPrice: null, // TODO: set price
+      monthlyPrice: 2999, // TODO: set price
       description: 'For high-volume operations with strict complianceSLAs.',
       popular: false,
       ctaLabel: 'Start free audit',
