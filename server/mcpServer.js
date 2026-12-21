@@ -1,28 +1,36 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';          // to actually instantiate an MCP server
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { createRunFullAudioAuditTool } from "./Tools/run_full_audio_audit.js";
+import { createFetchHistoricalAuditTool } from "./Tools/fetch_historical_audit.js";
 
-// instantiate MCP server object
-export const mcpServer = new McpServer({
-    name: "qa-auditor-server",
-    version: "1.0.0"
-});
+export function createMcpServer(deps = {}) {
+    const server = new McpServer({
+        name: "qa-auditor-server",
+        version: "1.0.0"
+    });
 
-// Import tools
-import { runFullAudioAuditTool } from "./Tools/run_full_audio_audit.js";
-import { fetchHistoricalAuditTool } from "./Tools/fetch_historical_audit.js";
+    const auditTool = deps.runFullAudioAuditTool
+        || deps.toolHandlers?.run_full_audio_audit
+        || createRunFullAudioAuditTool(deps.auditToolDeps || deps);
 
-// Register tools
-mcpServer.tool(
-    runFullAudioAuditTool.name,
-    runFullAudioAuditTool.description,
-    runFullAudioAuditTool.schema,
-    runFullAudioAuditTool.handler
-)
+    const historyTool = deps.fetchHistoricalAuditTool
+        || deps.toolHandlers?.fetch_historical_audit
+        || createFetchHistoricalAuditTool(deps.historyToolDeps || deps);
 
-mcpServer.tool(
-    fetchHistoricalAuditTool.name,
-    fetchHistoricalAuditTool.description,
-    fetchHistoricalAuditTool.schema,
-    fetchHistoricalAuditTool.handler
-)
+    server.tool(
+        auditTool.name,
+        auditTool.description,
+        auditTool.schema,
+        auditTool.handler
+    );
 
-// Connect the server to a standard Server-Sent Event (SSE) Transport layer in @main.js
+    server.tool(
+        historyTool.name,
+        historyTool.description,
+        historyTool.schema,
+        historyTool.handler
+    );
+
+    return server;
+}
+
+export const mcpServer = createMcpServer();

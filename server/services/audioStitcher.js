@@ -1,37 +1,48 @@
+import { randomUUID } from "crypto";
 import ffmpeg from "fluent-ffmpeg";
-import fs from 'fs';
-import path from 'path';
+import fs from "fs";
+import os from "os";
+import path from "path";
 
-export const stitchAudioChunks = (filepaths) => {
-    return new Promise((resolve, reject) => {
+export const stitchAudioChunks = async (filepaths, options = {}) => {
+    if (!Array.isArray(filepaths) || filepaths.length === 0) {
+        throw new Error("No audio files provided to stitch.");
+    }
 
-        // Verify the filepaths exist
-        if(!filepaths || filepaths.length === 0) {
-            return reject(new Error("No audio files provided to stitch."));
+    for (const filepath of filepaths) {
+        if (typeof filepath !== "string" || !filepath.trim()) {
+            throw new Error("Invalid audio chunk filepath provided.");
         }
+        try {
+            await fs.promises.access(filepath, fs.constants.R_OK);
+        } catch {
+            throw new Error(`Audio chunk file does not exist or is unreadable: ${filepath}`);
+        }
+    }
 
-        // Add the chunks file in sequence to the 'ffmpeg()' command
-        const command = ffmpeg();
-        filepaths.forEach(filepath => command.input(filepath))
+    const destDir = options.outputDir || os.tmpdir();
+    await fs.promises.mkdir(destDir, { recursive: true });
 
-        // Target/Destination folder for master audio files - /server/full_recordings
-        const destinationPath = path.resolve(process.cwd(), 'full_recordings');
-        if(!fs.existsSync(destinationPath))
-            fs.mkdirSync(destinationPath, {recursive: true});
+    const outputFileName = options.outputFileName || `master_audio_${randomUUID()}.mp3`;
+    const targetFilePath = path.join(destDir, outputFileName);
+    const ffmpegFactory = options.ffmpegFactory || ffmpeg;
 
-        const targetFilePath = path.join(destinationPath, `master_audio_${Date.now()}.mp3`);
+    console.log(`Stitching ${filepaths.length} audio chunks together...`);
 
-        console.log(`Stitching ${filepaths.length} audio chunks together...`);
+    return new Promise((resolve, reject) => {
+        const command = ffmpegFactory();
+        filepaths.forEach((filepath) => command.input(filepath));
 
         command
-            .on('error', error => {
+            .on("error", async (error) => {
                 console.error(`FFmpeg Error: ${error.message}.`);
+                await fs.promises.unlink(targetFilePath).catch(() => {});
                 reject(error);
             })
-            .on('end', () => {
-                console.log('Audio stitching complete.');
+            .on("end", () => {
+                console.log("Audio stitching complete.");
                 resolve(targetFilePath);
             })
-            .mergeToFile(targetFilePath, destinationPath);      // target file path and target dir to put this new file into
+            .mergeToFile(targetFilePath, destDir);
     });
-}
+};

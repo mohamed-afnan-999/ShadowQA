@@ -1,86 +1,150 @@
 import { MongoClient, ObjectId } from "mongodb";
 
-const mongodbURI = process.env.MONGODB_URI;
-
-// setup a client that can talk to the mongoDB server to query and modify the Database
-const client = new MongoClient(mongodbURI, {
-    maxPoolSize: 20, minPoolSize: 0     // allows a max of 20 connections open to this DB
-});
-
+let activeClient = null;
 let dbConnection = null;
+let connectionPromise = null;
 
-export async function connectToDatabase() {
-    // If we already connected, just return the active connection
-    if (dbConnection)
-        return dbConnection;
+function createInvalidIdError(id) {
+    const error = new Error(`Invalid ObjectId: ${id}`);
+    error.statusCode = 400;
+    return error;
+}
 
-    try {
-        await client.connect();
-        // Name your database here; MongoDB creates it automatically on the first insert
-        dbConnection = client.db('qa_audits');
-        console.log("Successfully connected to MongoDB Atlas");
-        return dbConnection;
-    } catch (error) {
-        console.error("MongoDB Connection Error:", error);
-        throw error;
+export function resetDbConnection() {
+    const clientToClose = activeClient;
+    dbConnection = null;
+    connectionPromise = null;
+    activeClient = null;
+
+    if (clientToClose && typeof clientToClose.close === 'function') {
+        Promise.resolve(clientToClose.close()).catch(() => {});
     }
 }
 
-export const getActiveRecruiters = async (dbConnection) => {
-    try {
-        const targetCollection = dbConnection.collection('recruiters_list');
+export async function connectToDatabase(options = {}) {
+    if (dbConnection) {
+        return dbConnection;
+    }
 
+    if (connectionPromise) {
+        return connectionPromise;
+    }
+
+    connectionPromise = (async () => {
+        let client = null;
+        try {
+            const uri = options.uri ?? process.env.MONGODB_URI;
+            if (!options.clientFactory && (!uri || typeof uri !== 'string' || !uri.trim())) {
+                throw new Error("MONGODB_URI environment variable is not configured.");
+            }
+
+            client = options.clientFactory
+                ? options.clientFactory(uri)
+                : new MongoClient(uri, {
+                    maxPoolSize: 20,
+                    minPoolSize: 0
+                });
+
+            const resetIfCurrent = () => {
+                if (activeClient === client) {
+                    dbConnection = null;
+                    connectionPromise = null;
+                    activeClient = null;
+                }
+            };
+
+            if (typeof client.on === 'function') {
+                client.on('close', resetIfCurrent);
+                client.on('topologyClosed', resetIfCurrent);
+                client.on('error', resetIfCurrent);
+            }
+
+            activeClient = client;
+            await client.connect();
+
+            dbConnection = client.db(options.dbName || 'qa_audits');
+            console.log("Successfully connected to MongoDB Atlas");
+            return dbConnection;
+        } catch (error) {
+            if (activeClient === client || activeClient === null) {
+                dbConnection = null;
+                connectionPromise = null;
+                activeClient = null;
+            }
+            console.error("MongoDB Connection Error:", error);
+            throw error;
+        }
+    })();
+
+    return connectionPromise;
+}
+
+export const getActiveRecruiters = async (db) => {
+    try {
+        if (!db) {
+            throw new Error("Database connection is required");
+        }
+        const targetCollection = db.collection('recruiters_list');
         const recruiterNames = await targetCollection.find({}).toArray();
         return recruiterNames;
     } catch (error) {
         console.error(`Error fetching recruiter names: ${error.message}`);
         return [];
     }
-}
+};
 
-export const fetchQAChecklist = async (dbConnection) => {
-    // This helper function returns all the QA Checklist criteria (defined by project manager) from the DB [ use this and return to a client-side editable list ]
+export const fetchQAChecklist = async (db) => {
     try {
-        const targetCollection = dbConnection.collection('qa_checklist');
-
+        if (!db) {
+            throw new Error("Database connection is required");
+        }
+        const targetCollection = db.collection('qa_checklist');
         const qaChecklist = await targetCollection.find({}).toArray();
         return qaChecklist;
     } catch (error) {
         console.error(`Error fetching QA Checklist: ${error.message}`);
-        return [];
+        throw error;
     }
-}
+};
 
-export const addQAChecklist = async (dbConnection, checklistData) => {
+export const addQAChecklist = async (db, checklistData) => {
     try {
-        const targetCollection = dbConnection.collection('qa_checklist');
-
+        if (!db) {
+            throw new Error("Database connection is required");
+        }
+        const targetCollection = db.collection('qa_checklist');
         return await targetCollection.insertOne(checklistData);
     } catch (error) {
         console.error(`Error adding new QA checklist criteria: ${error.message}`);
         throw error;
     }
-}
+};
 
-export const deleteQAChecklist = async (dbConnection, id) => {
+export const deleteQAChecklist = async (db, id) => {
+    if (!ObjectId.isValid(id)) {
+        throw createInvalidIdError(id);
+    }
     try {
-        const targetCollection = dbConnection.collection('qa_checklist');
-
-        // Use ObjectId to target a specific row by its id
+        if (!db) {
+            throw new Error("Database connection is required");
+        }
+        const targetCollection = db.collection('qa_checklist');
         return await targetCollection.deleteOne({ _id: new ObjectId(id) });
     } catch (error) {
-        console.error(`Error deleting new QA checklist criteria: ${error.message}`);
+        console.error(`Error deleting QA checklist criteria: ${error.message}`);
         throw error;
     }
-}
+};
 
-export const updateQAChecklist = async (dbConnection, id, updatedFields) => {
-    // This helper function updates (add , modify, delete) all the QA Checklist criteria (defined by project manager) in the DB
+export const updateQAChecklist = async (db, id, updatedFields) => {
+    if (!ObjectId.isValid(id)) {
+        throw createInvalidIdError(id);
+    }
     try {
-        const targetCollection = dbConnection.collection('qa_checklist');
-
-        // TODO: verify if the new record/JSON doc matches the schema for this collection (table) - guardrail to prevent improperly formatted data
-
+        if (!db) {
+            throw new Error("Database connection is required");
+        }
+        const targetCollection = db.collection('qa_checklist');
         return await targetCollection.updateOne(
             { _id: new ObjectId(id) },
             { $set: updatedFields }
@@ -89,4 +153,4 @@ export const updateQAChecklist = async (dbConnection, id, updatedFields) => {
         console.error(`Error updating QA Checklist: ${error.message}`);
         throw error;
     }
-}
+};
