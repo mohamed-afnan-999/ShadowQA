@@ -383,7 +383,9 @@ export default function LandingPage({ onOpenStudio, onOpenReport }) {
                         Early-access pricing, contact us
                       </p>
                     ) : (
-                      <p className="font-editorial text-3xl font-semibold">{tier.monthlyPrice}</p>
+                      tier.monthlyPrice === 'Custom' ?
+                      <p className="font-editorial text-3xl font-semibold">{tier.monthlyPrice}</p>:
+                      <p className="font-editorial text-2xl font-semibold">£{tier.monthlyPrice}/month</p>
                     )}
                   </div>
                   <p className="mt-3 text-sm font-medium">
