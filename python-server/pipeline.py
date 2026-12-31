@@ -1,7 +1,8 @@
-import re
+import re, httpx
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 SEVERITY_WEIGHTS = {
     "Critical": 3,
@@ -45,6 +46,8 @@ You must output strictly in JSON format. The JSON object must contain three keys
    - "quote": Exact short quote from the transcript supporting the finding, or null if none.
 3. "report_summary": A concise summary of the recruiter's compliance with the checklist and performance."""
 
+MAX_BYTES = 50 * 1024 * 1024    # max = 50MB
+DEFAULT_PASS_THRESHOLD = 80
 
 def to_gdrive_download_url(url: str) -> str:
     """Convert the copy-pasted Google Drive view/share URL into a direct download URL."""
@@ -76,15 +79,13 @@ def to_gdrive_download_url(url: str) -> str:
         return "Invalid URL format"
 
     # validate file_id to be exclusively alphanumeric and allowing -, _ too
-    if not file_id or not re.fullmatch(r"[a-zA-Z0-9_-]+", file_id):
+    if not file_id or len(file_id) != 1 or not re.fullmatch(r"[a-zA-Z0-9_-]+", file_id[0]):
         raise ValueError("Invalid File ID - must be alphanumeric and contain only -, _")
 
     # if file_id validated to be of correct format, then build direct download url
     direct_download_url = f"https://drive.google.com/uc?export=download&id={file_id}"
     return direct_download_url
 
-
-DEFAULT_PASS_THRESHOLD = 80
 def compute_overall_score(audit_report: list[dict[str, Any]], passThreshold = DEFAULT_PASS_THRESHOLD) -> str:
     """Return FAIL, INSUFFICIENT_EVIDENCE, NOT_APPLICABLE, or PASS."""
     if not audit_report or len(audit_report) == 0:
@@ -137,10 +138,52 @@ def compute_weighted_compliance(audit_report: list[dict[str, Any]]) -> int | Non
 
     return round((passed_wt/total_wt) * 100)
 
-async def download_audio(url: str, dest_dir: Path) -> Path:
+async def download_audio(url: str, dest_dir: Path) -> Path:     # async function becos it must not block/freeze everything else just to finish downloading the audio
     """Download audio from a Google Drive direct URL into dest_dir."""
-    raise NotImplementedError
 
+    # define the destination temp path for temp audio files
+    if not dest_dir.is_dir():
+        raise ValueError("Not a valid directory")
+
+    dest_filepath = dest_dir / f"{uuid4().hex}.mp4"
+
+    # download in stream mode not full immediate download
+    timeout = httpx.Timeout(30.0, connect=10.0)
+    try:
+        async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as download_client:
+            async with download_client.stream("GET", url) as response:
+                response.raise_for_status()
+
+                # check for allowed content types - audio only no HTML
+                content_type = response.headers.get("content-type", "").lower()
+                if "text/html" in content_type:
+                    raise ValueError("URL returned a HTML page (private/login page) instead of download page")
+
+                total_bytes_downloaded = 0
+                with dest_filepath.open("wb") as f:
+                    async for chunk in response.aiter_bytes(chunk_size=1024 * 1024):    # stream and download 1MB at a time
+                        total_bytes_downloaded += len(chunk)
+
+                        # delete the audio file if it exceeds the allowed limit
+                        if total_bytes_downloaded > MAX_BYTES:
+                            dest_filepath.unlink(missing_ok=True)   # unlink the created filepath to dispose it
+                            raise ValueError("File exceeds allowed size limit!")
+
+                        # write data to the actual file from response chunks
+                        f.write(chunk)
+
+                # if the total dpwnloaded bytes is 0, the file is empty so stop here
+                if total_bytes_downloaded == 0:
+                    dest_filepath.unlink(missing_ok=True)
+                    raise ValueError("File is empty")
+
+    # delete the audio file if download fails at any time
+    except Exception:
+        dest_filepath.unlink(missing_ok=True)
+        raise
+
+    # return the downloaded audio file path
+    return dest_filepath
 
 async def optimize_audio(input_path: Path, output_dir: Path) -> Path:
     """Transcode input audio to 16 kHz mono 64 kbps MP3 using async ffmpeg."""
